@@ -189,6 +189,8 @@ export interface StandingEntry {
   lapProgress?: number | null;
   drsActive?: boolean;
   penalties?: number;
+  pitRequested?: boolean;
+  penaltyPending?: boolean;
   steamID?: number;
 }
 

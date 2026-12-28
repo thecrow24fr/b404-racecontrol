@@ -189,7 +189,15 @@ export function StandingRow({ entry, isFastestLap = false, sessionPhase, speedMe
       {/* Pilote + Équipe */}
       <td data-column="pilote" className="px-2 py-2.5 align-middle text-center sm:px-3">
         <div className="mx-auto min-w-[7.5rem] max-w-[12rem]">
-          <p className="truncate text-center text-sm font-bold text-white">{entry.driverName}</p>
+          <div className="flex min-w-0 items-center justify-center gap-1.5">
+            <p className="truncate text-center text-sm font-bold text-white">{entry.driverName}</p>
+            {entry.pitRequested === true && !entry.inPit && (
+              <span role="img" aria-label="Arrêt demandé" title="Arrêt demandé" className="h-2.5 w-2.5 shrink-0 rounded-full bg-orange-400" />
+            )}
+            {entry.penaltyPending === true && (
+              <span role="img" aria-label="Pénalité en attente" title="Pénalité en attente" className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" />
+            )}
+          </div>
           <div className="flex min-w-0 items-center justify-center gap-1.5">
             {entry.driverType === "human" ? (
               <span aria-label="Pilote humain" className="shrink-0 rounded border border-emerald-400/30 bg-emerald-400/10 px-1 text-[9px] font-bold uppercase text-emerald-200">Humain</span>

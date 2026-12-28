@@ -250,6 +250,9 @@ export function LiveTimingClient({
               <time dateTime={currentTimes.iso || undefined}>Heure UTC {currentTimes.utc}</time>
               <time dateTime={currentTimes.iso || undefined}>Heure Paris {currentTimes.paris}</time>
             </div>
+            <a href="https://api.b404ldc.fr/api/streamer-test/" className="inline-flex shrink-0 items-center rounded-full border border-orange-400/40 bg-orange-400/10 px-3 py-1.5 text-xs font-bold text-orange-200 transition hover:bg-orange-400/20 focus-visible:outline focus-visible:outline-orange-300">
+              Espace streamer
+            </a>
             {isLoading && <span className="text-[10px] text-gray-500">Réception…</span>}
             <button
               type="button"
