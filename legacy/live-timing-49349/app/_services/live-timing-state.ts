@@ -35,3 +35,12 @@ export function isStandingsSnapshotUnavailable(data: Pick<LiveTimingData, "serve
 export function hasCurrentStandingsForMotion(data: Pick<LiveTimingData, "server" | "standings">): boolean {
   return !isStandingsSnapshotUnavailable(data);
 }
+
+/** A verified online snapshot with no entries is normal, not a lost feed. */
+export function isConfirmedEmptyStandings(data: Pick<LiveTimingData, "server" | "standings">): boolean {
+  const source = data.server.standingsSource;
+  return data.server.status === "online" && data.server.driversCount === 0
+    && Array.isArray(data.standings) && data.standings.length === 0
+    && (source === "standings" || source === "standings/history" || source === "shared_memory_scoring")
+    && !data.server.standingsUnavailableReason;
+}

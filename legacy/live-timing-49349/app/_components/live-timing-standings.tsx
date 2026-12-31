@@ -181,20 +181,20 @@ export function StandingsTable({
             <colgroup>
               <col style={{ width: "5%" }} />
               <col className="hidden xl:table-column" style={{ width: "4%" }} />
-              <col style={{ width: "7.5%" }} />
-              <col className="hidden lg:table-column" style={{ width: "4%" }} />
-              <col style={{ width: "7.5%" }} />
-              <col style={{ width: "3%" }} />
-              <col className="hidden xl:table-column" style={{ width: "3%" }} />
-              <col style={{ width: "4%" }} />
+              <col style={{ width: "10.5%" }} />
+              <col className="hidden lg:table-column" style={{ width: "4.5%" }} />
               <col style={{ width: "10%" }} />
-              <col className="hidden 2xl:table-column" style={{ width: "6%" }} />
-              <col className="hidden 2xl:table-column" style={{ width: "6%" }} />
-              <col className="hidden 2xl:table-column" style={{ width: "6%" }} />
-              <col className="hidden 2xl:table-column" style={{ width: "8%" }} />
-              <col className="hidden 2xl:table-column" style={{ width: "4%" }} />
-              <col className="hidden 2xl:table-column" style={{ width: "8%" }} />
-              <col style={{ width: "14%" }} />
+              <col style={{ width: "3.5%" }} />
+              <col className="hidden xl:table-column" style={{ width: "3.5%" }} />
+              <col style={{ width: "5.5%" }} />
+              <col style={{ width: "9%" }} />
+              <col className="hidden min-[1440px]:table-column" style={{ width: "5.5%" }} />
+              <col className="hidden min-[1440px]:table-column" style={{ width: "5.5%" }} />
+              <col className="hidden min-[1440px]:table-column" style={{ width: "5.5%" }} />
+              <col className="hidden min-[1440px]:table-column" style={{ width: "6.5%" }} />
+              <col className="hidden min-[1440px]:table-column" style={{ width: "5%" }} />
+              <col className="hidden min-[1440px]:table-column" style={{ width: "7.5%" }} />
+              <col style={{ width: "9%" }} />
             </colgroup>
             <thead>
               <tr className="border-b border-white/10 bg-[#0b1728]">
@@ -207,18 +207,18 @@ export function StandingsTable({
                 <Th rowSpan={2} className="hidden text-center xl:table-cell">Arrêts</Th>
                 <Th rowSpan={2} className="text-center">Écart</Th>
                 <Th rowSpan={2} className="text-center"><span className="block text-purple-300">Meilleur tour</span><span className="block text-blue-400">Dernier tour</span></Th>
-                <th colSpan={3} className="hidden px-2 py-2 text-center text-[10px] font-black uppercase tracking-[0.15em] 2xl:table-cell">
+                <th colSpan={3} className="hidden px-2 py-2 text-center text-[10px] font-black uppercase tracking-[0.15em] min-[1440px]:table-cell">
                   <span className="text-purple-300">Meilleur</span><span className="text-gray-500"> / </span><span className="text-blue-400">Dernier</span>
                 </th>
-                <Th rowSpan={2} className="hidden text-center text-orange-300 2xl:table-cell">Optimal</Th>
-                <Th rowSpan={2} className="hidden text-center 2xl:table-cell">{speedMetric === "max" ? "VMax" : "Moyenne"}<span className="block text-[9px] tracking-normal">km/h</span></Th>
-                <Th rowSpan={2} className="hidden text-center 2xl:table-cell">Pneus<span className="block text-[9px] tracking-normal">AV/AR</span></Th>
-                <Th rowSpan={2} className="text-right">Statut</Th>
+                <Th rowSpan={2} className="hidden text-center text-orange-300 min-[1440px]:table-cell">Optimal</Th>
+                <Th rowSpan={2} className="hidden text-center min-[1440px]:table-cell">{speedMetric === "max" ? "VMax" : "Moyenne"}<span className="block text-[9px] tracking-normal">km/h</span></Th>
+                <Th rowSpan={2} className="hidden text-center min-[1440px]:table-cell">Pneus<span className="block text-[9px] tracking-normal">AV/AR</span></Th>
+                <Th rowSpan={2} className="text-center">Statut</Th>
               </tr>
               <tr className="border-b border-white/10 bg-[#0b1728]">
-                <Th className="hidden text-center 2xl:table-cell"><SectorHeading sector={1} flags={flags} /></Th>
-                <Th className="hidden text-center 2xl:table-cell"><SectorHeading sector={2} flags={flags} /></Th>
-                <Th className="hidden text-center 2xl:table-cell"><SectorHeading sector={3} flags={flags} /></Th>
+                <Th className="hidden text-center min-[1440px]:table-cell"><SectorHeading sector={1} flags={flags} /></Th>
+                <Th className="hidden text-center min-[1440px]:table-cell"><SectorHeading sector={2} flags={flags} /></Th>
+                <Th className="hidden text-center min-[1440px]:table-cell"><SectorHeading sector={3} flags={flags} /></Th>
               </tr>
             </thead>
 

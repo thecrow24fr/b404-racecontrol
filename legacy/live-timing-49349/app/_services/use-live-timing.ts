@@ -14,7 +14,7 @@ import {
   rebaseSnapshotDurationAtReceipt,
   type MonotonicDurationAnchor,
 } from "./live-timing-formatters";
-import { hasCurrentStandingsForMotion, isStandingsSnapshotUnavailable, markLiveTimingUnavailable, mergeStandingsUnavailableSnapshot } from "./live-timing-state";
+import { isConfirmedEmptyStandings, hasCurrentStandingsForMotion, isStandingsSnapshotUnavailable, markLiveTimingUnavailable, mergeStandingsUnavailableSnapshot } from "./live-timing-state";
 import {
   LIVE_TIMING_SOURCE_ID,
   PublicLiveTimingProvider,
@@ -181,6 +181,7 @@ export function useLiveTiming(
     }
     const standingsMotionAvailableNow = hasCurrentStandingsForMotion(normalizedData);
     const standingsUnavailable = !standingsMotionAvailableNow;
+    const confirmedEmpty = isConfirmedEmptyStandings(normalizedData);
     let enrichedData = normalizedData;
     if (!standingsUnavailable && Array.isArray(normalizedData.standings)) {
       const sessionKey = [
@@ -242,10 +243,10 @@ export function useLiveTiming(
       receivedAt,
     );
     const timedData = countdown.data;
-    const displayData = standingsUnavailable
+    const displayData = standingsUnavailable && !confirmedEmpty
       ? mergeStandingsUnavailableSnapshot(timedData, lastGoodDataRef.current)
       : timedData;
-    if (!standingsUnavailable) lastGoodDataRef.current = timedData;
+    if (!standingsUnavailable || confirmedEmpty) lastGoodDataRef.current = timedData;
     setData(displayData);
     setSource(result.source);
     setIsLive(!standingsUnavailable && timedData.server.status === "online");
@@ -253,7 +254,7 @@ export function useLiveTiming(
     setSnapshotReceivedAt(receivedAt);
     setSnapshotReceivedMonotonicAt(receivedMonotonicAt);
     setCountdownAnchorMonotonicAt(countdown.anchorAt);
-    setError(standingsUnavailable
+    setError(standingsUnavailable && !confirmedEmpty
       ? normalizedData.server.standingsUnavailableReason
         ?? "Classement indisponible; dernières données valides conservées."
       : null);

@@ -8,6 +8,7 @@ import {
   type LiveTimingSourceOption,
 } from "../_services/public-live-timing-provider";
 import { useLiveTiming } from "../_services/use-live-timing";
+import { isConfirmedEmptyStandings } from "../_services/live-timing-state";
 import { formatCurrentTimes } from "../_services/live-timing-received-clock.mjs";
 import { projectElapsedSeconds } from "../_services/live-timing-elapsed-clock.mjs";
 
@@ -173,29 +174,30 @@ export function LiveTimingClient({
     data.session.sessionCode ?? data.server.currentSession,
     data.session.phase,
   ].join(":");
+  const waitingForDrivers = isConfirmedEmptyStandings(data) && !error;
   const sourceBadgeClass = isLive
     ? "bg-emerald-500/10 text-emerald-400"
-    : "bg-amber-500/10 text-amber-400";
+    : waitingForDrivers ? "bg-slate-500/10 text-slate-300" : "bg-amber-500/10 text-amber-400";
 
   return (
     <div className="min-h-screen bg-[#06101d] text-white">
       <SiteHeader />
       <div className="border-b border-white/5 bg-[#0a1420]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-3 px-6 py-3 lg:grid-cols-[1fr_auto_1fr]">
-          <div className="flex min-w-0 items-center justify-start gap-3 lg:col-start-1">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-3 px-6 py-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto]">
+          <div className="flex min-w-0 items-center justify-start gap-3 xl:col-start-1">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${sourceBadgeClass}`}
+              className={`inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${sourceBadgeClass}`}
             >
               <span
                 className={`inline-block h-1.5 w-1.5 rounded-full ${
-                  isLive ? "animate-glow-pulse bg-emerald-400" : "bg-amber-400"
+                  isLive ? "animate-glow-pulse bg-emerald-400" : waitingForDrivers ? "bg-slate-400" : "bg-amber-400"
                 }`}
               />
-              {sourceLabel}
+              <span className="min-w-0"><span className="block truncate" title={sourceLabel}>{sourceLabel}</span>{waitingForDrivers && <span className="block text-[9px] normal-case tracking-normal">En attente de pilotes</span>}</span>
             </span>
           </div>
-          <div className="flex min-w-0 flex-wrap items-center justify-center gap-3 lg:col-start-2">
-            <label htmlFor="live-timing-source" className="text-xs font-bold uppercase tracking-[0.12em] text-gray-300">
+          <div className="flex min-w-0 flex-wrap items-center justify-center gap-2 xl:col-start-2">
+            <label htmlFor="live-timing-source" className="shrink-0 text-xs font-bold uppercase tracking-[0.12em] text-gray-300">
               Choisir un serveur
             </label>
             <select
@@ -209,7 +211,7 @@ export function LiveTimingClient({
                 }
               }}
               disabled={sources.length === 0}
-              className="min-w-0 flex-1 rounded-xl border border-orange-400/35 bg-[#0d1b2e] px-4 py-2.5 text-sm font-bold text-gray-100 shadow-lg shadow-black/20 outline-none transition hover:border-orange-300/70 focus:border-orange-300 disabled:opacity-50 sm:min-w-[22rem] sm:flex-none"
+              className="min-w-0 flex-1 rounded-xl border border-orange-400/35 bg-[#0d1b2e] px-4 py-2.5 text-sm font-bold text-gray-100 shadow-lg shadow-black/20 outline-none transition hover:border-orange-300/70 focus:border-orange-300 disabled:opacity-50 sm:w-auto sm:max-w-[22rem] sm:flex-1"
             >
               {sources.length === 0 ? (
                 <option value={selectedSourceId}>{sourceListError ?? "Chargement des serveurs…"}</option>
@@ -226,7 +228,7 @@ export function LiveTimingClient({
               <span
                 role="status"
                 aria-live="polite"
-                className="truncate text-[10px] text-amber-400"
+                className="min-w-0 basis-full break-words text-center text-[10px] text-amber-400"
               >
                 {sourceListError}
               </span>
@@ -235,15 +237,15 @@ export function LiveTimingClient({
               <span
                 role="status"
                 aria-live="polite"
-                className="text-[10px] text-amber-400"
+                className="min-w-0 basis-full break-words text-center text-[10px] text-amber-400"
               >
                 {publicError}
               </span>
             )}
           </div>
-          <div className="flex shrink-0 items-center justify-center gap-3 lg:col-start-3 lg:justify-end">
+          <div className="flex min-w-0 flex-wrap items-center justify-center gap-3 xl:col-start-3 xl:justify-end">
             <div
-              className="hidden whitespace-nowrap text-right text-[10px] leading-4 text-gray-500 sm:flex sm:flex-col"
+              className="hidden shrink-0 whitespace-nowrap text-center text-[10px] leading-4 text-gray-400 sm:flex sm:flex-col sm:items-center"
               data-current-utc={currentTimes.iso}
               data-current-paris={currentTimes.paris}
             >

@@ -133,7 +133,7 @@ export function StandingRow({ entry, isFastestLap = false, sessionPhase, speedMe
     <tr className={`group border-b border-white/[0.04] transition hover:bg-white/[0.03] ${isFastestLap ? "bg-orange-500/[0.03]" : ""}`}>
       {/* Position */}
       <td className="sticky left-0 z-10 bg-[#0d1b2e] px-2 py-2.5 align-middle group-hover:bg-[#0f1e32] sm:px-2">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onOpenLapHistory}
@@ -308,24 +308,24 @@ export function StandingRow({ entry, isFastestLap = false, sessionPhase, speedMe
           ) : null}
         </div>
       </td>
-      <td data-column="sector-s1" className="hidden px-2 py-2.5 align-middle text-center 2xl:table-cell">
+      <td data-column="sector-s1" className="hidden px-2 py-2.5 align-middle text-center min-[1440px]:table-cell">
         <span className="block whitespace-nowrap font-mono text-xs font-bold tabular-nums text-purple-300" title="Meilleur S1 individuel">{entry.sector1 || "—"}</span>
         <span className="block whitespace-nowrap font-mono text-sm tabular-nums text-blue-400" title="S1 du tour en cours ou dernier tour terminé">{entry.progressiveSector1 ?? "—"}</span>
       </td>
-      <td data-column="sector-s2" className="hidden px-2 py-2.5 align-middle text-center 2xl:table-cell">
+      <td data-column="sector-s2" className="hidden px-2 py-2.5 align-middle text-center min-[1440px]:table-cell">
         <span className="block whitespace-nowrap font-mono text-xs font-bold tabular-nums text-purple-300" title="Meilleur S2 individuel">{entry.sector2 || "—"}</span>
         <span className="block whitespace-nowrap font-mono text-sm tabular-nums text-blue-400" title="S2 du tour en cours ou dernier tour terminé">{entry.progressiveSector2 ?? "—"}</span>
       </td>
-      <td data-column="sector-s3" className="hidden px-2 py-2.5 align-middle text-center 2xl:table-cell">
+      <td data-column="sector-s3" className="hidden px-2 py-2.5 align-middle text-center min-[1440px]:table-cell">
         <span className="block whitespace-nowrap font-mono text-xs font-bold tabular-nums text-purple-300" title="Meilleur S3 individuel">{entry.sector3 || "—"}</span>
         <span className="block whitespace-nowrap font-mono text-sm tabular-nums text-blue-400" title="S3 du dernier tour terminé">{entry.progressiveSector3 ?? "—"}</span>
       </td>
-      <td data-column="temps-optimal" className="hidden px-2 py-2.5 align-middle text-center 2xl:table-cell">
+      <td data-column="temps-optimal" className="hidden px-2 py-2.5 align-middle text-center min-[1440px]:table-cell">
         <span className="whitespace-nowrap font-mono text-sm font-bold tabular-nums text-orange-300" title="Somme théorique des meilleurs secteurs individuels, pas nécessairement un tour réalisé">{optimalLap ?? "—"}</span>
       </td>
 
       {/* Vitesse maximale observée : Vehicle.carVelocity native, m/s convertis en km/h. */}
-      <td data-column="vmax" data-speed-metric={speedMetric} className="hidden px-2 py-2.5 align-middle text-center 2xl:table-cell">
+      <td data-column="vmax" data-speed-metric={speedMetric} className="hidden px-2 py-2.5 align-middle text-center min-[1440px]:table-cell">
         <span
           className={`font-mono text-xs tabular-nums ${shownSpeed === "—" ? "text-gray-500" : "text-cyan-200"}`}
           title={speedTitle}
@@ -335,16 +335,16 @@ export function StandingRow({ entry, isFastestLap = false, sessionPhase, speedMe
       </td>
 
       {/* Pneus avant/arrière : deux emplacements séparés, N/D sans champ natif Swagger. */}
-      <td data-column="pneus" className="hidden px-2 py-2.5 align-middle text-center 2xl:table-cell">
-        <div className="flex min-w-[7rem] items-center justify-center gap-1">
+      <td data-column="pneus" className="hidden px-2 py-2.5 align-middle text-center min-[1440px]:table-cell">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-1">
           <NativeTyreCompound value={entry.frontTyreCompound} axle="AV" />
           <NativeTyreCompound value={entry.rearTyreCompound} axle="AR" />
         </div>
       </td>
 
       {/* Statut réel du pilote, distinct de l’écart Leader */}
-      <td data-column="statut" className="px-2 py-2.5 align-middle text-right">
-        <div className="flex min-w-[8rem] flex-wrap items-center justify-end gap-1">
+      <td data-column="statut" className="px-1 py-2.5 align-middle text-center">
+        <div className="flex min-w-0 flex-wrap items-center justify-center gap-1">
           {entry.underYellow === true ? (
             <span className="inline-flex items-center rounded-full border border-slate-600/70 bg-slate-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-300">
               Sous drapeau
