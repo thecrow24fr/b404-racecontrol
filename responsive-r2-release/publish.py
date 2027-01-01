@@ -168,13 +168,19 @@ def verify_public():
  return status.get('success') is True and status.get('degraded') is not True
 def main():
  global STAGE
- rows=manifest();cfg=env();STAGE='host_key_verification';sock=socket.create_connection((cfg['OVH_HOST'],22),timeout=15);transport=paramiko.Transport(sock);transport.banner_timeout=20;transport.auth_timeout=20;sftp=None;backup=None
+ STAGE='manifest';rows=manifest();STAGE='config';cfg=env();STAGE='host_key_verification';sock=socket.create_connection((cfg['OVH_HOST'],22),timeout=15);transport=paramiko.Transport(sock);transport.banner_timeout=20;transport.auth_timeout=20;sftp=None;backup=None
  try:
   transport.start_client(timeout=20);key=transport.get_remote_server_key();finger='SHA256:'+base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode('ascii').rstrip('=')
   if not hmac.compare_digest(EXPECTED.get(key.get_name(),''),finger):raise ValueError('official host key mismatch')
   print('Official SSH host key verified before authentication.',flush=True);STAGE='authentication';transport.auth_password(cfg['OVH_USERNAME'],cfg['OVH_PASSWORD']);
   if not transport.is_authenticated():raise ValueError('authentication failed')
-  sftp=paramiko.SFTPClient.from_transport(transport);sftp.get_channel().settimeout(60);transport.set_keepalive(15);root=cfg['OVH_TARGET_DIR'];STAGE='target_attestation';check_target(sftp,root);STAGE='backup';backup=backup_all(sftp,root,rows);print('Target public HTTPS attested; complete targeted backup verified.',flush=True);STAGE='atomic_preflight';test_atomic(sftp,root);STAGE='upload';upload(sftp,root,rows,backup);STAGE='remote_hash_verification'
+  sftp=paramiko.SFTPClient.from_transport(transport);sftp.get_channel().settimeout(60);transport.set_keepalive(15);root=cfg['OVH_TARGET_DIR'];STAGE='target_attestation';check_target(sftp,root);STAGE='baseline_target_hashes'
+  if True:
+   for x in rows:
+    rel=x['file'];r=checked_file(sftp,root,rel)
+    if r is not None and (rel not in BASE or remote_sha(sftp,path_for(root,rel))!=BASE[rel]['sha256']):raise ValueError('baseline asset differs')
+   print('READONLY PREFLIGHT verified');STAGE='read_only_verified';return 0
+  STAGE='backup';backup=backup_all(sftp,root,rows);print('Target public HTTPS attested; complete targeted backup verified.',flush=True);STAGE='atomic_preflight';test_atomic(sftp,root);STAGE='upload';upload(sftp,root,rows,backup);STAGE='remote_hash_verification'
   for x in rows:
    if remote_sha(sftp,path_for(root,x['file']))!=x['sha256']:raise ValueError('final remote hash')
   STAGE='public_verification';ok=False
@@ -196,6 +202,11 @@ def main():
   if sftp is not None:sftp.close()
   transport.close()
 if __name__=='__main__':
- try:raise SystemExit(main())
+ try:
+  code=main()
  except Exception:
-  print('FAIL CLOSED: stage='+STAGE);raise SystemExit(1)
+  print('FAIL CLOSED: stage='+STAGE);code=1
+ finally:
+  if os.environ.get('RUNNER_TEMP'):
+   p=Path(os.environ['RUNNER_TEMP'])/'b404-r2-readonly-diagnostics';p.mkdir(exist_ok=True);(p/'stage.json').write_text(json.dumps({'stage':STAGE}),encoding='utf-8')
+ raise SystemExit(code)

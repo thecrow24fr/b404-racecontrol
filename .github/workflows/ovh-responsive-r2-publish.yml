@@ -1,4 +1,4 @@
-name: Publish exact RaceControl R2 history alignment delta
+name: Read-only existing RaceControl R2 publication preflight
 on:
   push:
     branches:
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m pip install paramiko
-      - name: Verify official host and R1 baseline, backup and atomically publish R2 delta
+      - name: Verify official host and exact R1 target (read-only)
         id: publish
         env:
           PYTHONUNBUFFERED: '1'
@@ -28,11 +28,11 @@ jobs:
           OVH_PASSWORD: ${{ secrets.OVH_PASSWORD }}
           OVH_TARGET_DIR: ${{ secrets.OVH_TARGET_DIR }}
         run: python3 responsive-r2-release/publish.py
-      - name: Retain backup of R2 public static target files only
-        if: ${{ always() && steps.publish.outputs.backup_complete == 'true' }}
+      - name: Retain fixed diagnostic code only
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: racecontrol-public-static-before-responsive-r2-20270101
-          path: ${{ runner.temp }}/b404-responsive-r2-public-backup
-          retention-days: 30
-          if-no-files-found: error
+          name: r2-readonly-diagnostic-stage
+          path: ${{ runner.temp }}/b404-r2-readonly-diagnostics/stage.json
+          if-no-files-found: warn
+          retention-days: 7
