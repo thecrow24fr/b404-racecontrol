@@ -34,7 +34,7 @@ def safe_rel(s):
  return p
 def manifest():
  rows=json.loads(MANIFEST.read_text('utf-8-sig'))
- if not isinstance(rows,list) or len(rows)!=10:raise ValueError('manifest count')
+ if not isinstance(rows,list) or len(rows)!=10 or sum(x['bytes'] for x in rows)!=229874:raise ValueError('manifest exact scope')
  seen=set()
  for x in rows:
   if set(x)!={'file','sha256','bytes'}:raise ValueError('manifest schema')
@@ -74,8 +74,7 @@ def checked_file(sftp,root,rel):
  if a is not None and not stat.S_ISREG(a.st_mode):raise ValueError('nonregular target')
  return a
 def check_target(sftp,root):
- global STAGE
- STAGE='target_directory_identity';require_dir(sftp,root);require_dir(sftp,posixpath.join(root,'api'))
+ require_dir(sftp,root);require_dir(sftp,posixpath.join(root,'api'))
  for rel,marker in [('index.html',b'RaceControl'),('live-timing/index.html',b'Live Timing')]:
   a=checked_file(sftp,root,rel)
   if a is None or not 1000<a.st_size<5_000_000:raise ValueError('required public page absent')
@@ -83,12 +82,13 @@ def check_target(sftp,root):
   if marker not in body or b'B404' not in body:raise ValueError('public page identity failed')
  # Existing target root must be exactly the website's currently served content (asset references may include edge transforms).
  for rel in sorted(BASELINE_PAGES):
-  expected=BASE[rel]['sha256'];tag='root' if rel=='index.html' else 'live'
-  STAGE='public_'+tag+'_http';public=http_get(page_url(rel))
-  STAGE='public_'+tag+'_sha';
-  if sha_bytes(public)!=expected:raise ValueError('R1 public baseline differs')
-  STAGE='remote_'+tag+'_sha';
-  if remote_sha(sftp,path_for(root,rel))!=expected:raise ValueError('R1 remote baseline differs')
+  expected=BASE[rel]['sha256']
+  with sftp.open(path_for(root,rel),'rb') as f:remote=f.read()
+  if sha_bytes(remote)!=expected:raise ValueError('R1 remote baseline no longer exact')
+  public=http_get(page_url(rel))
+  if not page_attested(remote,public,rel):raise ValueError('R1 public page graph differs')
+  verify_refs(remote,BASE)
+
 def page_url(rel):return DOMAIN+('/' if rel=='index.html' else '/live-timing/')
 def http_get(url):
  req=urllib.request.Request(url+('?' if '?' not in url else '&')+'b404_verify='+TOKEN+secrets.token_hex(4),headers={'User-Agent':'B404 verified static release','Cache-Control':'no-cache','Accept-Encoding':'identity'})
@@ -96,6 +96,17 @@ def http_get(url):
   if res.status!=200:raise ValueError('public status')
   return res.read(10_000_000)
 def resource_refs(data):return set(re.findall(rb'/_next/static/[^\s"\'<>\\]+\.(?:js|css)',data))
+def page_attested(expected,public,rel):
+ # The previously observed edge representation changes HTML bytes only. Remote SHA is exact;
+ # insist on identical complete JS/CSS graph and page-specific markers, then hash every asset.
+ refs=resource_refs(expected);got=resource_refs(public)
+ markers=(b'B404',b'RaceControl',b'Contact') if rel=='index.html' else (b'B404',b'Live Timing',b'racecontrol-main-menu')
+ return bool(refs) and refs==got and all(m in expected and m in public for m in markers)
+def verify_refs(expected,manifest_by_name):
+ for raw in sorted(resource_refs(expected)):
+  rel=raw.decode('ascii').lstrip('/');safe_rel(rel)
+  if rel not in manifest_by_name or sha_bytes(http_get(DOMAIN+'/'+urllib.parse.quote(rel,safe='/')))!=manifest_by_name[rel]['sha256']:raise ValueError('public asset hash mismatch')
+
 def backup_all(sftp,root,rows):
  BACKUP.mkdir(exist_ok=False);records=[]
  for x in rows:
@@ -163,34 +174,35 @@ def rollback(sftp,root,backup,rows):
    if remote_sha(sftp,p)!=old:raise ValueError('rollback SHA')
   except Exception:fail+=1
  cleanup_temp(sftp);return fail==0
-def verify_public():
- if sha_bytes(http_get(page_url('index.html')))!=BASE['index.html']['sha256']:return False
+def verify_public(sftp,root):
+ with sftp.open(path_for(root,'index.html'),'rb') as f:root_html=f.read()
+ if sha_bytes(root_html)!=BASE['index.html']['sha256'] or not page_attested(root_html,http_get(page_url('index.html')),'index.html'):return False
+ verify_refs(root_html,BASE)
+ merged={**BASE,**{x['file']:x for x in FULL}}
  for x in FULL:
-  rel=x['file'];safe_rel(rel);url=page_url(rel) if rel in PAGES else DOMAIN+'/'+urllib.parse.quote(rel,safe='/')
-  if sha_bytes(http_get(url))!=x['sha256']:return False
+  rel=x['file'];safe_rel(rel);url=page_url(rel) if rel in PAGES else DOMAIN+'/'+urllib.parse.quote(rel,safe='/');body=http_get(url)
+  if rel in PAGES:
+   expected=ROOT.joinpath(*safe_rel(rel).parts).read_bytes()
+   if sha_bytes(expected)!=x['sha256'] or not page_attested(expected,body,rel):return False
+   verify_refs(expected,merged)
+  elif sha_bytes(body)!=x['sha256']:return False
  req=urllib.request.Request('https://api.b404ldc.fr/api/public/live-timing/s20_vm',headers={'User-Agent':'B404 verified static release'})
  with urllib.request.urlopen(req,timeout=15) as res:status=json.load(res)
  return status.get('success') is True and status.get('degraded') is not True
 def main():
  global STAGE
- STAGE='manifest';rows=manifest();STAGE='config';cfg=env();STAGE='host_key_verification';sock=socket.create_connection((cfg['OVH_HOST'],22),timeout=15);transport=paramiko.Transport(sock);transport.banner_timeout=20;transport.auth_timeout=20;sftp=None;backup=None
+ rows=manifest();cfg=env();STAGE='host_key_verification';sock=socket.create_connection((cfg['OVH_HOST'],22),timeout=15);transport=paramiko.Transport(sock);transport.banner_timeout=20;transport.auth_timeout=20;sftp=None;backup=None
  try:
   transport.start_client(timeout=20);key=transport.get_remote_server_key();finger='SHA256:'+base64.b64encode(hashlib.sha256(key.asbytes()).digest()).decode('ascii').rstrip('=')
   if not hmac.compare_digest(EXPECTED.get(key.get_name(),''),finger):raise ValueError('official host key mismatch')
   print('Official SSH host key verified before authentication.',flush=True);STAGE='authentication';transport.auth_password(cfg['OVH_USERNAME'],cfg['OVH_PASSWORD']);
   if not transport.is_authenticated():raise ValueError('authentication failed')
-  sftp=paramiko.SFTPClient.from_transport(transport);sftp.get_channel().settimeout(60);transport.set_keepalive(15);root=cfg['OVH_TARGET_DIR'];STAGE='target_attestation';check_target(sftp,root);STAGE='baseline_target_hashes'
-  if True:
-   for x in rows:
-    rel=x['file'];r=checked_file(sftp,root,rel)
-    if r is not None and (rel not in BASE or remote_sha(sftp,path_for(root,rel))!=BASE[rel]['sha256']):raise ValueError('baseline asset differs')
-   print('READONLY PREFLIGHT verified');STAGE='read_only_verified';return 0
-  STAGE='backup';backup=backup_all(sftp,root,rows);print('Target public HTTPS attested; complete targeted backup verified.',flush=True);STAGE='atomic_preflight';test_atomic(sftp,root);STAGE='upload';upload(sftp,root,rows,backup);STAGE='remote_hash_verification'
+  sftp=paramiko.SFTPClient.from_transport(transport);sftp.get_channel().settimeout(60);transport.set_keepalive(15);root=cfg['OVH_TARGET_DIR'];STAGE='target_attestation';check_target(sftp,root);STAGE='backup';backup=backup_all(sftp,root,rows);print('Target public HTTPS attested; complete targeted backup verified.',flush=True);STAGE='atomic_preflight';test_atomic(sftp,root);STAGE='upload';upload(sftp,root,rows,backup);STAGE='remote_hash_verification'
   for x in rows:
    if remote_sha(sftp,path_for(root,x['file']))!=x['sha256']:raise ValueError('final remote hash')
   STAGE='public_verification';ok=False
   for _ in range(5):
-   try:ok=verify_public()
+   try:ok=verify_public(sftp,root)
    except Exception:ok=False
    if ok:break
    time.sleep(8)
@@ -207,15 +219,14 @@ def main():
   if sftp is not None:sftp.close()
   transport.close()
 if __name__=='__main__':
- try:
-  code=main()
+ try:code=main()
  except Exception:
   print('FAIL CLOSED: stage='+STAGE);code=1
  finally:
-  allowed={'initial','manifest','config','host_key_verification','authentication','target_attestation','target_directory_identity','public_root_http','public_root_sha','remote_root_sha','public_live_http','public_live_sha','remote_live_sha','baseline_target_hashes','read_only_verified'}
-  public_stage=STAGE if STAGE in allowed else 'unexpected'
+  allowed={'initial','host_key_verification','authentication','target_attestation','backup','atomic_preflight','upload','remote_hash_verification','public_verification'}
+  tag=STAGE if STAGE in allowed else 'unexpected'
   if os.environ.get('GITHUB_OUTPUT'):
-   with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:out.write('diagnostic_stage='+public_stage+'\n')
+   with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:out.write('diagnostic_stage='+tag+'\n')
   if os.environ.get('RUNNER_TEMP'):
-   p=Path(os.environ['RUNNER_TEMP'])/'b404-r2-readonly-diagnostics';p.mkdir(exist_ok=True);(p/'stage.json').write_text(json.dumps({'stage':public_stage}),encoding='utf-8')
+   p=Path(os.environ['RUNNER_TEMP'])/'b404-r2-publish-status';p.mkdir(exist_ok=True);(p/'stage.json').write_text(json.dumps({'stage':tag,'success':code==0}),encoding='utf-8')
  raise SystemExit(code)
