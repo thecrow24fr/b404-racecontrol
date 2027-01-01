@@ -1,38 +1,27 @@
-name: Read-only existing RaceControl R2 publication preflight
+name: Public HTTP-only edge representation proof
 on:
   push:
     branches:
       - b404-responsive-r2-publish-20270101
     paths:
       - .github/workflows/ovh-responsive-r2-publish.yml
-      - responsive-r2-release/**
+      - responsive-r2-release/edge-proof.py
 permissions:
   contents: read
-concurrency:
-  group: racecontrol-ovh-additive-deploy
-  cancel-in-progress: false
 jobs:
-  publish:
+  edge:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m pip install paramiko
-      - name: Verify official host and exact R1 target (read-only)
-        id: publish
-        env:
-          PYTHONUNBUFFERED: '1'
-          OVH_HOST: ${{ secrets.OVH_HOST }}
-          OVH_PORT: ${{ secrets.OVH_PORT }}
-          OVH_USERNAME: ${{ secrets.OVH_USERNAME }}
-          OVH_PASSWORD: ${{ secrets.OVH_PASSWORD }}
-          OVH_TARGET_DIR: ${{ secrets.OVH_TARGET_DIR }}
-        run: python3 responsive-r2-release/publish.py
-      - name: Retain fixed diagnostic code only
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
         with:
-          name: r2-preflight-stage-${{ steps.publish.outputs.diagnostic_stage || 'unknown' }}
-          path: ${{ runner.temp }}/b404-r2-readonly-diagnostics/stage.json
-          if-no-files-found: warn
+          persist-credentials: false
+      - name: Compare public HTTP representations and public release references only
+        id: edge
+        run: python3 responsive-r2-release/edge-proof.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.edge.outputs.edge_status }}
+          path: ${{ runner.temp }}/edge-proof.json
+          if-no-files-found: error
           retention-days: 7
