@@ -32,7 +32,7 @@ jobs:
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: r2-readonly-diagnostic-stage
+          name: r2-preflight-stage-${{ steps.publish.outputs.diagnostic_stage || 'unknown' }}
           path: ${{ runner.temp }}/b404-r2-readonly-diagnostics/stage.json
           if-no-files-found: warn
           retention-days: 7

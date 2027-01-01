@@ -74,16 +74,21 @@ def checked_file(sftp,root,rel):
  if a is not None and not stat.S_ISREG(a.st_mode):raise ValueError('nonregular target')
  return a
 def check_target(sftp,root):
- require_dir(sftp,root);require_dir(sftp,posixpath.join(root,'api'))
+ global STAGE
+ STAGE='target_directory_identity';require_dir(sftp,root);require_dir(sftp,posixpath.join(root,'api'))
  for rel,marker in [('index.html',b'RaceControl'),('live-timing/index.html',b'Live Timing')]:
   a=checked_file(sftp,root,rel)
   if a is None or not 1000<a.st_size<5_000_000:raise ValueError('required public page absent')
   with sftp.open(path_for(root,rel),'rb') as f:body=f.read()
   if marker not in body or b'B404' not in body:raise ValueError('public page identity failed')
  # Existing target root must be exactly the website's currently served content (asset references may include edge transforms).
- for rel in BASELINE_PAGES:
-  expected=BASE[rel]['sha256'];public=http_get(page_url(rel))
-  if remote_sha(sftp,path_for(root,rel))!=expected or sha_bytes(public)!=expected:raise ValueError('R1 baseline no longer exact')
+ for rel in sorted(BASELINE_PAGES):
+  expected=BASE[rel]['sha256'];tag='root' if rel=='index.html' else 'live'
+  STAGE='public_'+tag+'_http';public=http_get(page_url(rel))
+  STAGE='public_'+tag+'_sha';
+  if sha_bytes(public)!=expected:raise ValueError('R1 public baseline differs')
+  STAGE='remote_'+tag+'_sha';
+  if remote_sha(sftp,path_for(root,rel))!=expected:raise ValueError('R1 remote baseline differs')
 def page_url(rel):return DOMAIN+('/' if rel=='index.html' else '/live-timing/')
 def http_get(url):
  req=urllib.request.Request(url+('?' if '?' not in url else '&')+'b404_verify='+TOKEN+secrets.token_hex(4),headers={'User-Agent':'B404 verified static release','Cache-Control':'no-cache','Accept-Encoding':'identity'})
@@ -207,6 +212,10 @@ if __name__=='__main__':
  except Exception:
   print('FAIL CLOSED: stage='+STAGE);code=1
  finally:
+  allowed={'initial','manifest','config','host_key_verification','authentication','target_attestation','target_directory_identity','public_root_http','public_root_sha','remote_root_sha','public_live_http','public_live_sha','remote_live_sha','baseline_target_hashes','read_only_verified'}
+  public_stage=STAGE if STAGE in allowed else 'unexpected'
+  if os.environ.get('GITHUB_OUTPUT'):
+   with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:out.write('diagnostic_stage='+public_stage+'\n')
   if os.environ.get('RUNNER_TEMP'):
-   p=Path(os.environ['RUNNER_TEMP'])/'b404-r2-readonly-diagnostics';p.mkdir(exist_ok=True);(p/'stage.json').write_text(json.dumps({'stage':STAGE}),encoding='utf-8')
+   p=Path(os.environ['RUNNER_TEMP'])/'b404-r2-readonly-diagnostics';p.mkdir(exist_ok=True);(p/'stage.json').write_text(json.dumps({'stage':public_stage}),encoding='utf-8')
  raise SystemExit(code)
