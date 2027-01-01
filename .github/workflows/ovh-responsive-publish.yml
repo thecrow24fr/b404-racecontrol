@@ -1,0 +1,38 @@
+name: Publish exact RaceControl responsive static release to OVH
+on:
+  push:
+    branches:
+      - b404-responsive-ovh-publish-20270101
+    paths:
+      - .github/workflows/ovh-responsive-publish.yml
+      - responsive-public-release/**
+permissions:
+  contents: read
+concurrency:
+  group: racecontrol-ovh-additive-deploy
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install existing deployment dependency
+        run: python3 -m pip install paramiko
+      - name: Verify host, backup public files, and atomically publish exact reviewed manifest
+        id: publish
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_PORT: ${{ secrets.OVH_PORT }}
+          OVH_USERNAME: ${{ secrets.OVH_USERNAME }}
+          OVH_PASSWORD: ${{ secrets.OVH_PASSWORD }}
+          OVH_TARGET_DIR: ${{ secrets.OVH_TARGET_DIR }}
+        run: python3 responsive-public-release/publish.py
+      - name: Retain backup of public static files only
+        if: ${{ always() && steps.publish.outputs.backup_complete == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: racecontrol-public-static-before-responsive-20270101
+          path: ${{ runner.temp }}/b404-responsive-public-backup
+          retention-days: 30
+          if-no-files-found: error
