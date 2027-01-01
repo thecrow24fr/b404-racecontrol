@@ -1,0 +1,40 @@
+name: OVH cluster identity verification (read-only)
+on:
+  push:
+    branches:
+      - b404-responsive-ovh-preflight-20270101
+    paths:
+      - .github/workflows/ovh-responsive-preflight.yml
+permissions:
+  contents: read
+jobs:
+  verify-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OVH_HOST: ${{ secrets.OVH_HOST }}
+      OVH_PORT: ${{ secrets.OVH_PORT }}
+    steps:
+      - name: Confirm exact documented hosting identity without authentication
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os, subprocess, hashlib, base64
+          host=os.environ.get('OVH_HOST','').strip().lower()
+          port=os.environ.get('OVH_PORT','').strip()
+          allowed={'ftp.cluster129.hosting.ovh.net','ssh.cluster129.hosting.ovh.net'}
+          expected={'ssh-ed25519':'SHA256:DTQYo+GOA5ncfUmCJVivj459wuB7bSFU66FLvYhys+I','ssh-rsa':'SHA256:AdKMfMMQQlEpZh8zzHdmJ1I0iU+cmGOpjWik+w2K2OI'}
+          if host not in allowed or port!='22': raise SystemExit('FAIL CLOSED: configured destination does not match independently documented cluster129/22')
+          scan=subprocess.run(['ssh-keyscan','-T','12','-p','22','-t','ed25519,rsa',host],capture_output=True,timeout=40)
+          seen=set()
+          for line in scan.stdout.decode('utf-8','replace').splitlines():
+              if line.startswith('#'):continue
+              fields=line.split()
+              if len(fields)!=3:raise SystemExit('FAIL CLOSED: malformed host key response')
+              typ=fields[1]; raw=base64.b64decode(fields[2],validate=True)
+              observed='SHA256:'+base64.b64encode(hashlib.sha256(raw).digest()).decode('ascii').rstrip('=')
+              if expected.get(typ)!=observed:raise SystemExit('FAIL CLOSED: host key differs from independently published OVH fingerprint')
+              seen.add(typ)
+          if seen!=set(expected):raise SystemExit('FAIL CLOSED: both official host key types were not verified')
+          print('VERIFIED: configured cluster129, port 22, ED25519 and RSA match official OVH documentation. No authentication or upload performed.')
+          PY
